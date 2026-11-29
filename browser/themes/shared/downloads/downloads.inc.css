@@ -278,3 +278,114 @@
 #downloadsPanel-privateBrowsing > toolbarseparator {
   display: none;
 }
+
+/* Toyser: modern, scrollable downloads panel. */
+@media -moz-pref("toyser.menus.modern") {
+  #downloadsPanel {
+    --panel-border-radius: 12px;
+    --toyser-dl-accent: var(--color-accent-primary, AccentColor);
+    --toyser-dl-line: color-mix(in srgb, currentColor 12%, transparent);
+
+    &::part(content) {
+      border: 1px solid var(--toyser-dl-line);
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.35);
+    }
+  }
+
+  #downloadsPanel-mainView {
+    padding: 8px;
+  }
+
+  #downloadsListBox {
+    max-height: 26em;
+    overflow-y: auto;
+    padding: 0;
+    scrollbar-width: thin;
+  }
+
+  #downloadsListBox > richlistitem {
+    min-height: 52px;
+    margin: 0 0 4px;
+    padding-inline-end: 6px;
+    border-radius: 8px;
+
+    &:hover {
+      background-color: color-mix(in srgb, currentColor 7%, transparent);
+    }
+
+    &[selected] {
+      background-color: color-mix(in srgb, var(--toyser-dl-accent) 14%, transparent);
+    }
+
+    > toolbarseparator {
+      display: none;
+    }
+  }
+
+  #downloadsListBox > richlistitem[state="1"][exists].hoveringMainArea:hover,
+  #downloadsListBox > richlistitem.openWhenFinished.hoveringMainArea:hover {
+    background-color: color-mix(in srgb, currentColor 10%, transparent);
+  }
+
+  .downloadMainArea {
+    padding: 8px 6px;
+    border-radius: 8px;
+  }
+
+  .downloadTypeIcon {
+    width: 32px;
+    height: 32px;
+    padding: 4px;
+    box-sizing: content-box;
+    margin-inline-end: 10px;
+    border-radius: 8px;
+    background-color: color-mix(in srgb, currentColor 8%, transparent);
+  }
+
+  .downloadTarget {
+    font-weight: 600;
+  }
+
+  .downloadDetails {
+    font-size: 0.9em;
+    opacity: 0.65;
+    margin-top: 2px;
+  }
+
+  .downloadButton {
+    min-width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 8px;
+    opacity: 0.75;
+
+    &:hover {
+      opacity: 1;
+      background-color: color-mix(in srgb, currentColor 12%, transparent);
+    }
+  }
+
+  #downloadsFooter {
+    margin-top: 6px;
+    border-top: 1px solid var(--toyser-dl-line);
+    padding-top: 6px;
+  }
+
+  #downloadsFooterButtons > toolbarseparator {
+    display: none;
+  }
+
+  .downloadsPanelFooterButton {
+    border-radius: 8px;
+    min-height: 34px;
+    margin: 0;
+    padding-inline: 12px;
+    font-weight: 600;
+  }
+
+  #downloadsSummary {
+    border-top: none;
+    border-radius: 8px;
+    margin-top: 4px;
+  }
+}

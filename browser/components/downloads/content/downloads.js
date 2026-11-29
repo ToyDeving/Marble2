@@ -743,7 +743,7 @@ var DownloadsView = {
   /**
    * Maximum number of items shown by the list at any given time.
    */
-  kItemCountLimit: 5,
+  kItemCountLimit: 30,
 
   /**
    * Indicates whether there is a DownloadsBlockedSubview open.
