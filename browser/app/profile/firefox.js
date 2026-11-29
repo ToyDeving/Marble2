@@ -887,7 +887,7 @@ pref("browser.download.viewableInternally.enabledTypes", "xml,svg,webp,avif,jxl"
 
 // This controls whether the button is automatically shown/hidden depending
 // on whether there are downloads to show.
-pref("browser.download.autohideButton", true);
+pref("browser.download.autohideButton", false);
 
 // Controls whether to open the downloads panel every time a download begins.
 // The first download ever run in a new profile will still open the panel.
@@ -2255,7 +2255,7 @@ pref("toolkit.telemetry.archive.enabled", false);
 pref("toyser.alerts.respectWindowsBusyState", false);
 
 // Bump toyser.version for every release; see docs/toyser-releases.md.
-pref("toyser.version", "1.6.0");
+pref("toyser.version", "1.7.0");
 pref("toyser.update.enabled", true);
 pref("toyser.update.repository", "ToyDeving/Marble2");
 // Marble Shields: built-in ad and tracker blocker (uBlock Origin engine,
