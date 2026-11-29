@@ -224,6 +224,48 @@ export const ToyserUpdate = {
     }
   },
 
+  /**
+   * Quits Toyser, runs the installer silently over the current install and
+   * starts Toyser again with the same tabs. A small hidden script waits for
+   * this process to exit, because the installer can't replace files that are
+   * in use. Returns false when Toyser isn't an installed copy (e.g. a
+   * development build), so the caller can just open the installer.
+   */
+  async _installAndRestart(installerPath) {
+    const exe = Services.dirsvc.get("XREExeF", Ci.nsIFile);
+    const installDir = exe.parent.path;
+    const uninstaller = PathUtils.join(installDir, "uninstall", "helper.exe");
+    if (!(await IOUtils.exists(uninstaller))) {
+      return false;
+    }
+    const pid = Services.appinfo.processID;
+    const script = PathUtils.join(PathUtils.tempDir, "toyser-update.cmd");
+    const lines = [
+      "@echo off",
+      "chcp 65001 >nul",
+      ":wait",
+      `tasklist /FI "PID eq ${pid}" /NH 2>nul | find " ${pid} " >nul && (ping -n 2 127.0.0.1 >nul & goto wait)`,
+      "ping -n 4 127.0.0.1 >nul",
+      `start "" /wait "${installerPath}" /S /InstallDirectoryPath="${installDir}"`,
+      `start "" "${exe.path}"`,
+      `del "%~f0"`,
+    ];
+    await IOUtils.writeUTF8(script, lines.join("\r\n") + "\r\n");
+
+    const cmd = Services.dirsvc.get("SysD", Ci.nsIFile);
+    cmd.append("cmd.exe");
+    const process = Cc["@mozilla.org/process/util;1"].createInstance(
+      Ci.nsIProcess
+    );
+    process.init(cmd);
+    process.startHidden = true;
+    process.runw(false, ["/c", script]);
+
+    Services.prefs.setBoolPref("browser.sessionstore.resume_session_once", true);
+    Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit);
+    return true;
+  },
+
   /** Downloads the installer and runs it; falls back to the release page. */
   async _update(win) {
     const { url, page, version } = this._latest;
@@ -241,7 +283,9 @@ export const ToyserUpdate = {
       const list = await lazy.Downloads.getList(lazy.Downloads.ALL);
       await list.add(download); // Shows up in the downloads panel.
       await download.start();
-      dir.launch();
+      if (!(await this._installAndRestart(dir.path))) {
+        dir.launch();
+      }
     } catch (ex) {
       console.error("Toyser update download failed", ex);
       win.openTrustedLinkIn(page, "tab");
