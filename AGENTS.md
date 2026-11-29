@@ -58,3 +58,4 @@ You can find the review identifier by inspecting the commit log with:
 
 # Toyser
 - Bump `toyser.version` only once per published release. Before committing a change for the user, check the latest published release (https://api.github.com/repos/ToyDeving/Marble2/releases/latest, or ask the user). If its tag equals the current `toyser.version` (that version is already out), bump one minor version (1.4.0 -> 1.5.0) in `browser/app/profile/firefox.js` and in `obj-x86_64-pc-windows-msvc/dist/bin/browser/defaults/preferences/firefox.js`, and commit it with the change. If the current version is not published yet, keep it. Always tell the user which version (tag, e.g. `v1.5.0`) to publish next.
+- Every release must run `./mach build` before `./mach package`, even when you only copied changed files into `dist/bin`. The build stamps a new build ID; without it, updated Toyser installs keep their old startup cache and keep running the old JavaScript.
