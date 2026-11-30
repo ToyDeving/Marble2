@@ -245,6 +245,13 @@ tab-split-view-wrapper[dragtarget] {
         transition: var(--tab-dragover-transition);
       }
     }
+
+    /* Toyser: a native drag on Windows can drop the dragged tab's :active
+       state, which gave it the 200ms transition above and made it trail the
+       pointer in jumps. The tab being dragged follows the pointer directly. */
+    &[dragtarget]:not([tabdrop-samewindow]) {
+      transition: none !important;
+    }
   }
 
   &[multiselected-move-together][multiselected] {

@@ -1206,6 +1206,19 @@
         : isTab(tab) && tab.linkedBrowser;
       if (isTabGroupLabel(tab)) {
         toDrag = tab;
+      } else if (
+        !Services.prefs.getBoolPref("toyser.tabs.dragPreview.enabled", false)
+      ) {
+        // Toyser: no page snapshot under the pointer. Taking it costs a lot
+        // on heavy pages right when the drag starts, and Windows then has to
+        // draw it on every move. The tab itself already follows the pointer.
+        toDrag = document.createElementNS(
+          "http://www.w3.org/1999/xhtml",
+          "canvas"
+        );
+        toDrag.width = 1;
+        toDrag.height = 1;
+        dragImageOffset = 0;
       } else if (gMultiProcessBrowser) {
         var context = canvas.getContext("2d");
         context.fillStyle = "white";
