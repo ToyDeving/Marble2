@@ -367,11 +367,12 @@ already_AddRefed<Promise> ExtensionPolicyService::ExecuteContentScripts(
 // extension APIs or content scripts.  Tabs use "browsers", all custom
 // extension browsers use "webext-browsers", including popups & sidebars,
 // background & options pages, and xpcshell tests, and chatbot sidebar browsers
-// use "chatbot-browser".
+// use "chatbot-browser". Toyser's sidebar web panels (WhatsApp, Instagram,
+// TikTok) use "web-panel-browser" and should behave like tabs.
 static bool IsTabOrExtensionBrowser(dom::BrowsingContext* aBC) {
   const auto& group = aBC->Top()->GetMessageManagerGroup();
   bool rv = group == u"browsers"_ns || group == u"webext-browsers"_ns ||
-            group == u"chatbot-browser"_ns;
+            group == u"chatbot-browser"_ns || group == u"web-panel-browser"_ns;
 
 #ifdef MOZ_THUNDERBIRD
   // ...unless it's Thunderbird, which has extra groups for unrelated reasons.
