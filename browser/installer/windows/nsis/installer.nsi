@@ -906,6 +906,16 @@ FunctionEnd
 ################################################################################
 # Helper Functions
 
+; Toyser: close a running copy of the installed Toyser instead of asking the
+; user to do it. Only processes started from $INSTDIR are touched: they are
+; first asked to close like a click on X, then ended after 10 seconds.
+Function ToyserCloseRunningApp
+  Push $0
+  nsExec::Exec `"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$$d = '$INSTDIR\'; $$ps = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $$_.Path -and $$_.Path.StartsWith($$d, [StringComparison]::OrdinalIgnoreCase) }); if ($$ps.Count -eq 0) { exit 0 }; $$ps | ForEach-Object { [void]$$_.CloseMainWindow() }; for ($$i = 0; $$i -lt 10; $$i++) { if (-not (Get-Process -Id $$ps.Id -ErrorAction SilentlyContinue)) { exit 0 }; Start-Sleep -Seconds 1 }; Get-Process -Id $$ps.Id -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep -Seconds 2"`
+  Pop $0
+  Pop $0
+FunctionEnd
+
 Function CheckExistingInstall
   ; If there is a pending file copy from a previous upgrade don't allow
   ; installing until after the system has rebooted.
@@ -953,6 +963,11 @@ Function CheckExistingInstall
     EnableWindow $0 1
 
     ; If there are files in use $TmpVal will be "true"
+    ${If} "$TmpVal" == "true"
+      Call ToyserCloseRunningApp
+      ${PushFilesToCheck}
+      ${CheckForFilesInUse} $TmpVal
+    ${EndIf}
     ${If} "$TmpVal" == "true"
       ; If it finds a window of the right class, then ManualCloseAppPrompt will
       ; abort leaving the value of $TmpVal set to "FoundAppWindow".
@@ -1483,6 +1498,11 @@ Function leaveSummary
   ; then remove them on restart.
   ClearErrors
   ${DeleteFile} "$INSTDIR\${FileMainEXE}"
+  ${If} ${Errors}
+    Call ToyserCloseRunningApp
+    ClearErrors
+    ${DeleteFile} "$INSTDIR\${FileMainEXE}"
+  ${EndIf}
   ${If} ${Errors}
     ${ManualCloseAppPrompt} "${MainWindowClass}" "$(WARN_MANUALLY_CLOSE_APP_INSTALL)"
     ${ManualCloseAppPrompt} "${DialogWindowClass}" "$(WARN_MANUALLY_CLOSE_APP_INSTALL)"
