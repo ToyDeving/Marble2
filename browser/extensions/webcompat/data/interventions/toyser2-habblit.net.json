@@ -1,0 +1,18 @@
+{
+  "label": "habblit.net",
+  "bugs": {
+    "toyser2": {
+      "issue": "slow-performance",
+      "matches": ["https://habblit.net/*", "https://*.habblit.net/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "content_scripts": {
+        "all_frames": true,
+        "js": ["bugtoyser2-habblit.net-limit-frame-rate.js"]
+      }
+    }
+  ]
+}
