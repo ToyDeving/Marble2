@@ -1,0 +1,12 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/**
+ * Toyser: the sticker sound button sits in the top right corner, under the
+ * arrow that opens the message menu. Move it to the top left corner.
+ */
+button[data-testid="sound-sticker-button"] {
+  right: auto !important;
+  left: 8px !important;
+}

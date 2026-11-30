@@ -1,0 +1,18 @@
+{
+  "label": "web.whatsapp.com",
+  "bugs": {
+    "toyser1": {
+      "issue": "broken-audio",
+      "matches": ["https://web.whatsapp.com/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "content_scripts": {
+        "css": ["bugtoyser1-web.whatsapp.com-sound-sticker-button.css"],
+        "js": ["bugtoyser1-web.whatsapp.com-media-cache.js"]
+      }
+    }
+  ]
+}
