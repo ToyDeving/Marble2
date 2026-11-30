@@ -33,10 +33,10 @@ const WEB_PANEL_SITES = {
     // No mobile user agent: Instagram's login rejects a phone user agent
     // coming from a desktop browser.
     mobile: false,
-    // Loaded in the background at startup so new messages show up as a dot
-    // on its sidebar icon. Instagram puts the unread count in its title,
-    // e.g. "(2) Instagram" (see watchUnread).
-    preload: true,
+    // Not loaded in the background (it is heavy): its unread dot (from the
+    // count in its title, e.g. "(2) Instagram", see watchUnread) only works
+    // once the panel has been opened.
+    preload: false,
   },
   tiktok: {
     url: "https://www.tiktok.com/",
@@ -169,6 +169,10 @@ function currentBrowser() {
 function setActive(browser) {
   try {
     browser.docShellIsActive = !browser.hidden;
+    // Every new page holds back its sound until it is first shown, and only
+    // tabs release it. Without this, sticker and voice message sounds and
+    // notification sounds never play in a panel.
+    browser.resumeMedia();
   } catch (ex) {
     // Not ready yet; DidChangeBrowserRemoteness below catches up.
   }
