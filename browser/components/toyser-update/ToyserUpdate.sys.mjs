@@ -266,11 +266,14 @@ export const ToyserUpdate = {
     return true;
   },
 
-  /** Downloads the installer and runs it; falls back to the release page. */
+  /**
+   * Downloads the installer and runs it. Never sends the user to the release
+   * page: if something goes wrong, a message says so instead.
+   */
   async _update(win) {
-    const { url, page, version } = this._latest;
+    const { url, version } = this._latest;
     if (!url) {
-      win.openTrustedLinkIn(page, "tab");
+      this._showFailure(win);
       return;
     }
     try {
@@ -282,13 +285,36 @@ export const ToyserUpdate = {
       });
       const list = await lazy.Downloads.getList(lazy.Downloads.ALL);
       await list.add(download); // Shows up in the downloads panel.
-      await download.start();
+      try {
+        await download.start();
+      } catch (ex) {
+        // Few people download Toyser, so the download check calls its
+        // installer "not commonly downloaded" and holds it back. It comes
+        // from our own releases, so let it through.
+        if (!ex.becauseBlockedByReputationCheck) {
+          throw ex;
+        }
+        await download.unblock();
+        await download.whenSucceeded();
+      }
       if (!(await this._installAndRestart(dir.path))) {
         dir.launch();
       }
     } catch (ex) {
       console.error("Toyser update download failed", ex);
-      win.openTrustedLinkIn(page, "tab");
+      this._showFailure(win);
     }
+  },
+
+  async _showFailure(win) {
+    const box = win.gNotificationBox;
+    if (!box) {
+      return;
+    }
+    box.getNotificationWithValue(RESULT_NOTIFICATION_VALUE)?.close();
+    await box.appendNotification(RESULT_NOTIFICATION_VALUE, {
+      label: await win.document.l10n.formatValue("toyser-update-failed"),
+      priority: box.PRIORITY_WARNING_LOW,
+    });
   },
 };

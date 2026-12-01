@@ -10,6 +10,7 @@ toyser-update-available = O { -brand-short-name } { $version } está disponível
 toyser-update-button = Atualizar agora
 toyser-update-later = Depois
 toyser-update-skip = Pular esta versão
+toyser-update-failed = Não foi possível baixar a atualização. Confira sua conexão e tente de novo pelo menu ☰ → Verificar atualizações.
 
 ## Toyser "Check for updates" item in the app menu.
 
