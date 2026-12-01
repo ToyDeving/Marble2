@@ -1135,7 +1135,7 @@ pref("browser.tabs.dragDrop.moveOverThresholdPercent", 80);
 pref("toyser.tabs.dragPreview.enabled", false);
 // Toyser: tabs not used for this many minutes go to sleep to free memory.
 pref("toyser.tabs.sleep.enabled", true);
-pref("toyser.tabs.sleep.afterMinutes", 15);
+pref("toyser.tabs.sleep.afterMinutes", 5);
 
 pref("browser.tabs.firefox-view.logLevel", "Warn");
 

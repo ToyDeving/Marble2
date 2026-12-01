@@ -193,7 +193,7 @@ export var TabUnloader = {
     }
     let minutes = Services.prefs.getIntPref(
       "toyser.tabs.sleep.afterMinutes",
-      15
+      5
     );
     if (minutes <= 0) {
       return 0;
