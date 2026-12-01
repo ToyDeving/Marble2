@@ -1133,6 +1133,9 @@ pref("browser.tabs.dragDrop.pinInteractionCue.delayMS", 500);
 pref("browser.tabs.dragDrop.moveOverThresholdPercent", 80);
 // Toyser: show a page snapshot under the pointer while dragging a tab.
 pref("toyser.tabs.dragPreview.enabled", false);
+// Toyser: tabs not used for this many minutes go to sleep to free memory.
+pref("toyser.tabs.sleep.enabled", true);
+pref("toyser.tabs.sleep.afterMinutes", 15);
 
 pref("browser.tabs.firefox-view.logLevel", "Warn");
 

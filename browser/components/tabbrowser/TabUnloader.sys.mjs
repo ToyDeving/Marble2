@@ -12,6 +12,7 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
+  setInterval: "resource://gre/modules/Timer.sys.mjs",
   webrtcUI: "resource:///modules/webrtcUI.sys.mjs",
 });
 
@@ -166,6 +167,69 @@ export var TabUnloader = {
       Ci.nsIAvailableMemoryWatcherBase
     );
     watcher.registerTabUnloader(this);
+    this._startSleepingInactiveTabs();
+  },
+
+  /**
+   * Toyser: put tabs the user hasn't looked at for a while to sleep, so they
+   * stop using memory and CPU. A sleeping tab keeps its place, title and icon
+   * in the tab strip and loads again when it's selected.
+   *
+   * toyser.tabs.sleep.enabled turns this on or off and
+   * toyser.tabs.sleep.afterMinutes says how long a tab must go unused first.
+   */
+  _startSleepingInactiveTabs() {
+    lazy.setInterval(() => {
+      this.sleepInactiveTabs().catch(console.error);
+    }, 60 * 1000);
+  },
+
+  async sleepInactiveTabs() {
+    if (
+      this._isSleepingTabs ||
+      !Services.prefs.getBoolPref("toyser.tabs.sleep.enabled", true)
+    ) {
+      return 0;
+    }
+    let minutes = Services.prefs.getIntPref(
+      "toyser.tabs.sleep.afterMinutes",
+      15
+    );
+    if (minutes <= 0) {
+      return 0;
+    }
+
+    this._isSleepingTabs = true;
+    let slept = 0;
+    try {
+      let cutoff = Date.now() - minutes * 60 * 1000;
+      let methods = DefaultTabUnloaderMethods;
+      for (let { tab, gBrowser } of [...methods.iterateTabs()]) {
+        if (
+          tab.selected ||
+          tab.pinned ||
+          tab.closing ||
+          !tab.linkedPanel ||
+          tab.lastAccessed > cutoff ||
+          tab.soundPlaying ||
+          tab.pictureinpicture ||
+          tab.undiscardable ||
+          !tab.linkedBrowser?.isRemoteBrowser ||
+          methods.usingWebRTC(tab, 1) ||
+          methods.isPrivate(tab, 1)
+        ) {
+          continue;
+        }
+        await gBrowser.prepareDiscardBrowser(tab);
+        // The user may have switched to it while its state was saved.
+        if (!tab.selected && tab.linkedPanel && gBrowser.discardBrowser(tab)) {
+          slept++;
+        }
+      }
+    } finally {
+      this._isSleepingTabs = false;
+    }
+    return slept;
   },
 
   isDiscardable(tab) {
