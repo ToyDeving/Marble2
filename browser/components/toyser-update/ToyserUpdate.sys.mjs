@@ -271,14 +271,27 @@ export const ToyserUpdate = {
    * page: if something goes wrong, a message says so instead.
    */
   async _update(win) {
-    const { url, version } = this._latest;
-    if (!url) {
-      this._showFailure(win);
+    // The bar can be shown in several windows; only download once.
+    if (this._updating) {
       return;
     }
+    this._updating = true;
     try {
-      const dir = Services.dirsvc.get("TmpD", Ci.nsIFile);
-      dir.append(`Toyser-${version}-Instalador.exe`);
+      await this._downloadAndInstall(win);
+    } finally {
+      this._updating = false;
+    }
+  },
+
+  async _downloadAndInstall(win) {
+    const { url, version } = this._latest;
+    if (!url) {
+      this._showFailure(win, "no installer in the release");
+      return;
+    }
+    const dir = Services.dirsvc.get("TmpD", Ci.nsIFile);
+    dir.append(`Toyser-${version}-Instalador.exe`);
+    try {
       const download = await lazy.Downloads.createDownload({
         source: url,
         target: dir.path,
@@ -297,23 +310,38 @@ export const ToyserUpdate = {
         await download.unblock();
         await download.whenSucceeded();
       }
+    } catch (ex) {
+      // Whatever went wrong, if the installer is there, use it.
+      console.error("Toyser update download reported an error", ex);
+      if (!(await IOUtils.exists(dir.path))) {
+        this._showFailure(win, ex);
+        return;
+      }
+    }
+    try {
       if (!(await this._installAndRestart(dir.path))) {
         dir.launch();
       }
     } catch (ex) {
-      console.error("Toyser update download failed", ex);
-      this._showFailure(win);
+      console.error("Toyser update install failed", ex);
+      this._showFailure(win, ex);
     }
   },
 
-  async _showFailure(win) {
+  async _showFailure(win, error) {
     const box = win.gNotificationBox;
     if (!box) {
       return;
     }
     box.getNotificationWithValue(RESULT_NOTIFICATION_VALUE)?.close();
+    let label = await win.document.l10n.formatValue("toyser-update-failed");
+    // Shown so a screenshot of the bar says what actually went wrong.
+    let detail = String(error?.message || error || "").trim();
+    if (detail) {
+      label += ` (${detail})`;
+    }
     await box.appendNotification(RESULT_NOTIFICATION_VALUE, {
-      label: await win.document.l10n.formatValue("toyser-update-failed"),
+      label,
       priority: box.PRIORITY_WARNING_LOW,
     });
   },
