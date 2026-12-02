@@ -1143,6 +1143,12 @@ pref("toyser.tabs.sleep.afterMinutes", 60);
 // is moved. Don't stop drawing based on that.
 #ifdef XP_WIN
 pref("widget.windows.window_occlusion_tracking.enabled", false);
+// Toyser: with NVIDIA plus overlay apps (Discord, NVIDIA overlay...), video
+// drawn as a DirectComposition overlay froze until the window was moved, and
+// the GPU process hung and fell back to slow software rendering. Draw video
+// as part of the page instead.
+pref("gfx.webrender.dcomp-video-hw-overlay-win", false);
+pref("gfx.webrender.dcomp-video-sw-overlay-win", false);
 #endif
 
 pref("browser.tabs.firefox-view.logLevel", "Warn");
