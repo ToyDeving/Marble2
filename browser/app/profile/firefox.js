@@ -2268,7 +2268,7 @@ pref("toolkit.telemetry.archive.enabled", false);
 pref("toyser.alerts.respectWindowsBusyState", false);
 
 // Bump toyser.version for every release; see docs/toyser-releases.md.
-pref("toyser.version", "2.3.0");
+pref("toyser.version", "2.4.0");
 pref("toyser.update.enabled", true);
 pref("toyser.update.repository", "ToyDeving/Marble2");
 // Marble Shields: built-in ad and tracker blocker (uBlock Origin engine,
