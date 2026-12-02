@@ -171,14 +171,25 @@ export var TabUnloader = {
   },
 
   /**
-   * Toyser: put tabs the user hasn't looked at for a while to sleep, so they
-   * stop using memory and CPU. A sleeping tab keeps its place, title and icon
-   * in the tab strip and loads again when it's selected.
+   * Toyser: tabs the user hasn't looked at for a while first get frozen:
+   * the page stays exactly as it is but stops using the processor, and it
+   * wakes up as soon as it's shown again (see ToyserTabFreezeChild). Tabs
+   * unused for much longer then go to sleep: they are unloaded to free
+   * memory, keep their place, title and icon, and load again when selected.
    *
-   * toyser.tabs.sleep.enabled turns this on or off and
-   * toyser.tabs.sleep.afterMinutes says how long a tab must go unused first.
+   * toyser.tabs.sleep.enabled turns this on or off,
+   * toyser.tabs.freeze.afterMinutes says when a tab gets frozen and
+   * toyser.tabs.sleep.afterMinutes when it goes to sleep (0 = never).
    */
   _startSleepingInactiveTabs() {
+    ChromeUtils.registerWindowActor("ToyserTabFreeze", {
+      child: {
+        esModuleURI:
+          "moz-src:///browser/components/tabbrowser/ToyserTabFreezeChild.sys.mjs",
+      },
+      allFrames: true,
+      messageManagerGroups: ["browsers"],
+    });
     lazy.setInterval(() => {
       this.sleepInactiveTabs().catch(console.error);
     }, 60 * 1000);
@@ -189,28 +200,26 @@ export var TabUnloader = {
       this._isSleepingTabs ||
       !Services.prefs.getBoolPref("toyser.tabs.sleep.enabled", true)
     ) {
-      return 0;
+      return;
     }
-    let minutes = Services.prefs.getIntPref(
-      "toyser.tabs.sleep.afterMinutes",
-      5
-    );
-    if (minutes <= 0) {
-      return 0;
-    }
+    let minutesAgo = pref => {
+      let minutes = Services.prefs.getIntPref(pref, 0);
+      return minutes > 0 ? Date.now() - minutes * 60 * 1000 : -Infinity;
+    };
+    let freezeBefore = minutesAgo("toyser.tabs.freeze.afterMinutes");
+    let sleepBefore = minutesAgo("toyser.tabs.sleep.afterMinutes");
 
     this._isSleepingTabs = true;
-    let slept = 0;
     try {
-      let cutoff = Date.now() - minutes * 60 * 1000;
       let methods = DefaultTabUnloaderMethods;
       for (let { tab, gBrowser } of [...methods.iterateTabs()]) {
+        let lastUsed = tab.lastAccessed;
         if (
           tab.selected ||
           tab.pinned ||
           tab.closing ||
           !tab.linkedPanel ||
-          tab.lastAccessed > cutoff ||
+          lastUsed > freezeBefore ||
           tab.soundPlaying ||
           tab.pictureinpicture ||
           tab.undiscardable ||
@@ -220,16 +229,30 @@ export var TabUnloader = {
         ) {
           continue;
         }
-        await gBrowser.prepareDiscardBrowser(tab);
-        // The user may have switched to it while its state was saved.
-        if (!tab.selected && tab.linkedPanel && gBrowser.discardBrowser(tab)) {
-          slept++;
+        if (lastUsed <= sleepBefore) {
+          await gBrowser.prepareDiscardBrowser(tab);
+          // The user may have switched to it while its state was saved.
+          if (!tab.selected && tab.linkedPanel) {
+            gBrowser.discardBrowser(tab);
+          }
+          continue;
+        }
+        let contexts =
+          tab.linkedBrowser.browsingContext?.getAllBrowsingContextsInSubtree() ||
+          [];
+        for (let context of contexts) {
+          try {
+            context.currentWindowGlobal
+              ?.getActor("ToyserTabFreeze")
+              .sendAsyncMessage("Freeze");
+          } catch (ex) {
+            // The frame is going away or can't have the actor (e.g. about:).
+          }
         }
       }
     } finally {
       this._isSleepingTabs = false;
     }
-    return slept;
   },
 
   isDiscardable(tab) {

@@ -24,6 +24,7 @@ MOZ_SRC_FILES += [
     "TabMetrics.sys.mjs",
     "TabsList.sys.mjs",
     "TabUnloader.sys.mjs",
+    "ToyserTabFreezeChild.sys.mjs",
 ]
 
 TESTING_JS_MODULES += [
