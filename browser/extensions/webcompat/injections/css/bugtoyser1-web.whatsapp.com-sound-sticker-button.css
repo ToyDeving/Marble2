@@ -10,3 +10,13 @@ button[data-testid="sound-sticker-button"] {
   right: auto !important;
   left: 8px !important;
 }
+
+/* Toyser: a sticker with sound stays still, showing its picture, until the
+ * sound button is turned on; then its animation (drawn on the canvas) shows. */
+div:has(> button[data-testid="sound-sticker-button"][aria-pressed="false"]) canvas {
+  display: none !important;
+}
+
+div:has(> button[data-testid="sound-sticker-button"][aria-pressed="false"]) img {
+  display: block !important;
+}
