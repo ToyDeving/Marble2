@@ -1138,6 +1138,12 @@ pref("toyser.tabs.dragPreview.enabled", false);
 pref("toyser.tabs.sleep.enabled", true);
 pref("toyser.tabs.freeze.afterMinutes", 5);
 pref("toyser.tabs.sleep.afterMinutes", 60);
+// Toyser: overlay windows (Discord "Go Live", NVIDIA overlay...) can make
+// Windows report the browser as hidden, so it stops drawing until the window
+// is moved. Don't stop drawing based on that.
+#ifdef XP_WIN
+pref("widget.windows.window_occlusion_tracking.enabled", false);
+#endif
 
 pref("browser.tabs.firefox-view.logLevel", "Warn");
 
