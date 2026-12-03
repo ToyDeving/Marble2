@@ -93,6 +93,19 @@ export class PictureInPictureToggleParent extends JSWindowActorParent {
     let browsingContext = aMessage.target.browsingContext;
     let browser = browsingContext.top.embedderElement;
     switch (aMessage.name) {
+      case "Toyser:DownloadVideo": {
+        // Toyser: the download button lives in toolkit, but downloading is
+        // done by the browser, which may not be there in other apps.
+        try {
+          const { ToyserVideoDownload } = ChromeUtils.importESModule(
+            "moz-src:///browser/components/toyser-videodownload/ToyserVideoDownload.sys.mjs"
+          );
+          ToyserVideoDownload.showMenu(browser, aMessage.data);
+        } catch (ex) {
+          console.error("Toyser video download is not available", ex);
+        }
+        break;
+      }
       case "PictureInPicture:OpenToggleContextMenu": {
         let win = browser.documentGlobal;
         PictureInPicture.openToggleContextMenu(win, aMessage.data);

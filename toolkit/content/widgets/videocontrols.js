@@ -2791,6 +2791,7 @@ this.VideoControlsImplWidget = class {
                 <div class="pip-explainer clickable" data-l10n-id="videocontrols-picture-in-picture-explainer3"></div>
               </div>
               <div class="pip-icon clickable"></div>
+              <div id="toyserDownloadToggle" class="toyser-download-toggle" data-l10n-id="videocontrols-toyser-download"></div>
             </button>
 
             <div id="controlBar" class="controlBar" role="none" hidden="true">
@@ -3274,6 +3275,7 @@ this.NoControlsDesktopImplWidget = class {
                 <div class="pip-explainer clickable" data-l10n-id="videocontrols-picture-in-picture-explainer3"></div>
               </div>
               <div class="pip-icon"></div>
+              <div id="toyserDownloadToggle" class="toyser-download-toggle" data-l10n-id="videocontrols-toyser-download"></div>
             </button>
           </div>
         </div>

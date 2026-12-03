@@ -41,6 +41,11 @@ videocontrols-picture-in-picture-toggle-label2 = Pop out this video
 # This string is used as part of a variation of the Picture-in-Picture video toggle
 # button. When using this variation, this string appears below the toggle when the
 # mouse hovers the toggle.
+# Toyser: button below the Picture-in-Picture toggle that downloads the video.
+videocontrols-toyser-download =
+    .title = Baixar vídeo
+    .aria-label = Baixar vídeo
+
 videocontrols-picture-in-picture-explainer3 = More screens are more fun. Play this video while you do other things.
 
 videocontrols-error-aborted = Video loading stopped.

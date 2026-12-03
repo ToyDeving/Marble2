@@ -71,6 +71,7 @@ DIRS += [
     "sidebar",
     "syncedtabs",
     "toyser-update",
+    "toyser-videodownload",
     "tabbrowser",
     "tabnotes",
     "tabunloader",

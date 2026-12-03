@@ -1124,6 +1124,15 @@ export class PictureInPictureToggleChild extends JSWindowActorChild {
       return;
     }
 
+    let downloadToggle = this.getDownloadToggleElement(shadowRoot);
+    if (downloadToggle && this.isMouseOverToggle(downloadToggle, event)) {
+      state.isClickingToggle = true;
+      state.clickedElement = Cu.getWeakReference(event.originalTarget);
+      event.stopImmediatePropagation();
+      this.requestVideoDownload(event, downloadToggle);
+      return;
+    }
+
     let toggle = this.getToggleElement(shadowRoot);
     if (this.isMouseOverToggle(toggle, event)) {
       state.isClickingToggle = true;
@@ -1132,6 +1141,25 @@ export class PictureInPictureToggleChild extends JSWindowActorChild {
 
       this.startPictureInPicture(event, video, toggle);
     }
+  }
+
+  /**
+   * Toyser: the user clicked the "download this video" button below the
+   * Picture-in-Picture toggle. The parent shows a menu to pick the quality
+   * and downloads the page's video with yt-dlp.
+   */
+  requestVideoDownload(event, downloadToggle) {
+    let devicePixelRatio = downloadToggle.documentGlobal.devicePixelRatio;
+    this.sendAsyncMessage("Toyser:DownloadVideo", {
+      pageURL: this.document.documentURI,
+      title: this.document.title,
+      screenXDevPx: event.screenX * devicePixelRatio,
+      screenYDevPx: event.screenY * devicePixelRatio,
+    });
+  }
+
+  getDownloadToggleElement(shadowRoot) {
+    return shadowRoot.getElementById("toyserDownloadToggle");
   }
 
   startPictureInPicture(event, video) {
@@ -1504,7 +1532,14 @@ export class PictureInPictureToggleChild extends JSWindowActorChild {
    * @param {MouseEvent} event A MouseEvent to test.
    */
   checkHoverToggle(toggle, event) {
-    toggle.classList.toggle("hovering", this.isMouseOverToggle(toggle, event));
+    let overToggle = this.isMouseOverToggle(toggle, event);
+    let downloadToggle = toggle.querySelector("#toyserDownloadToggle");
+    let overDownload =
+      !!downloadToggle && this.isMouseOverToggle(downloadToggle, event);
+    downloadToggle?.classList.toggle("hovering", overDownload);
+    // The download button sits inside the toggle, which fades out when it
+    // isn't hovered; keep both visible while either one is.
+    toggle.classList.toggle("hovering", overToggle || overDownload);
   }
 
   /**
@@ -1526,6 +1561,7 @@ export class PictureInPictureToggleChild extends JSWindowActorChild {
       let toggle = this.getToggleElement(shadowRoot);
       controlsOverlay?.classList.remove("hovering");
       toggle?.classList.remove("hovering");
+      this.getDownloadToggleElement(shadowRoot)?.classList.remove("hovering");
     }
 
     state.weakOverVideo = null;

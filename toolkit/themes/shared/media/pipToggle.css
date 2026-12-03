@@ -397,3 +397,40 @@
 .pip-wrapper.experiment:not([policy="hidden"]):focus-visible > .pip-expanded {
   box-shadow: 0 0 10px rgba(0, 96, 223, 0.9);
 }
+
+/* Toyser: "download this video" button, shown just below the
+ * Picture-in-Picture toggle and handled by PictureInPictureToggleChild. */
+.toyser-download-toggle {
+  position: absolute;
+  inset-inline-start: 0;
+  top: calc(var(--pip-icon-width-with-margins) + 6px);
+  width: var(--pip-icon-width-with-margins);
+  height: var(--pip-icon-width-with-margins);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--pip-border-radius-toggle);
+  background-color: rgba(12, 12, 13, 0.65);
+  background-image: url("chrome://global/skin/media/toyser-video-download.svg");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: var(--pip-icon-size) var(--pip-icon-size);
+  box-shadow: 0 4px 4px rgba(12, 12, 13, 0.25);
+  -moz-context-properties: fill;
+  fill: currentColor;
+  opacity: 0.8;
+  transition: opacity 200ms, background-color 200ms;
+}
+
+.toyser-download-toggle.hovering {
+  opacity: 1;
+  background-color: rgba(12, 12, 13, 0.9);
+}
+
+/* The first-time toggle is a wide label; keep the button clear of it. */
+.pip-wrapper:not([small-video], [has-used]) > .toyser-download-toggle {
+  top: calc(var(--pip-expanded-height) + 6px);
+}
+
+.pip-wrapper[policy="bottom"] > .toyser-download-toggle {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
