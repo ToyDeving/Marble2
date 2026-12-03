@@ -1133,6 +1133,10 @@ pref("browser.tabs.dragDrop.pinInteractionCue.delayMS", 500);
 pref("browser.tabs.dragDrop.moveOverThresholdPercent", 80);
 // Toyser: show a page snapshot under the pointer while dragging a tab.
 pref("toyser.tabs.dragPreview.enabled", false);
+// Toyser: the video download button sits with the Picture-in-Picture toggle,
+// which by default only shows on videos of 45 seconds or more. Show it on
+// short videos too (reels, shorts).
+pref("media.videocontrols.picture-in-picture.video-toggle.min-video-secs", 5);
 // Toyser: tabs not used for a while are frozen (page kept, no CPU), and
 // after much longer put to sleep (unloaded to free memory). Minutes; 0 = never.
 pref("toyser.tabs.sleep.enabled", true);
