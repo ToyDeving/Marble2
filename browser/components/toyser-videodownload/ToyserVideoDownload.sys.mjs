@@ -48,7 +48,7 @@ export const ToyserVideoDownload = {
   _alertCount: 0,
 
   showMenu(browser, data) {
-    const win = browser.ownerGlobal;
+    const win = browser.documentGlobal ?? browser.ownerGlobal;
     const doc = win.document;
     win.MozXULElement.insertFTLIfNeeded("browser/toyserVideoDownload.ftl");
 
@@ -118,7 +118,9 @@ export const ToyserVideoDownload = {
       "-P",
       outDir,
       "-o",
-      "%(title).150B.%(ext)s",
+      // The resolution is in the name so other qualities of the same video
+      // aren't taken for "already downloaded".
+      choice.audio ? "%(title).150B.%(ext)s" : "%(title).150B (%(height)sp).%(ext)s",
     ];
     if (ffmpegDir) {
       args.push("--ffmpeg-location", ffmpegDir);
