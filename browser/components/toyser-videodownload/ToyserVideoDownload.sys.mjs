@@ -15,6 +15,9 @@
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
+  DownloadError: "resource://gre/modules/DownloadCore.sys.mjs",
+  DownloadHistory: "resource://gre/modules/DownloadHistory.sys.mjs",
+  DownloadPaths: "resource://gre/modules/DownloadPaths.sys.mjs",
   Downloads: "resource://gre/modules/Downloads.sys.mjs",
   FileUtils: "resource://gre/modules/FileUtils.sys.mjs",
   Subprocess: "resource://gre/modules/Subprocess.sys.mjs",
@@ -67,7 +70,9 @@ export const ToyserVideoDownload = {
       const item = doc.createXULElement("menuitem");
       doc.l10n.setAttributes(item, choice.l10n);
       item.addEventListener("command", () => {
-        this.download(win, data.pageURL, choice).catch(console.error);
+        this.download(win, data.pageURL, choice, data.title).catch(
+          console.error
+        );
       });
       popup.append(item);
     }
@@ -82,7 +87,7 @@ export const ToyserVideoDownload = {
     );
   },
 
-  async download(win, pageURL, choice) {
+  async download(win, pageURL, choice, pageTitle = "") {
     // One notification per download, updated as it goes.
     const key = ++this._alertCount;
     if (!/^https?:/i.test(pageURL)) {
@@ -90,7 +95,47 @@ export const ToyserVideoDownload = {
       return;
     }
     const needsFfmpeg = choice.audio || choice.height != 360;
-    await this._notify(win, key, "toyser-video-download-preparing");
+    const outDir = await lazy.Downloads.getPreferredDownloadsDirectory();
+    const fileNameFor = title =>
+      lazy.DownloadPaths.sanitize(
+        choice.audio
+          ? `${title}.mp3`
+          : `${title}${choice.height ? ` (${choice.height}p)` : ""}.mp4`
+      );
+
+    // Show it in the downloads panel right away. yt-dlp does the actual
+    // work, so the entry is kept up to date by hand from its output.
+    const entry = await lazy.Downloads.createDownload({
+      source: { url: pageURL },
+      target: PathUtils.join(outDir, fileNameFor(pageTitle || "video")),
+      contentType: choice.audio ? "audio/mpeg" : "video/mp4",
+    });
+    entry.startTime = new Date();
+    entry.stopped = false;
+    entry.hasProgress = false;
+    let proc = null;
+    let canceled = false;
+    entry.cancel = async () => {
+      canceled = true;
+      proc?.kill();
+      entry.canceled = true;
+      entry.stopped = true;
+      entry._notifyChange();
+    };
+    // "Retry" in the panel: start over as a new download.
+    entry.start = async () => {
+      const list = await lazy.Downloads.getList(lazy.Downloads.ALL);
+      await list.remove(entry);
+      this.download(win, pageURL, choice, pageTitle).catch(console.error);
+    };
+    const list = await lazy.Downloads.getList(lazy.Downloads.ALL);
+    await list.add(entry);
+
+    const fail = message => {
+      entry.stopped = true;
+      entry.error = new lazy.DownloadError({ message });
+      entry._notifyChange();
+    };
 
     let ytdlp, ffmpegDir;
     try {
@@ -100,17 +145,23 @@ export const ToyserVideoDownload = {
       }
     } catch (ex) {
       console.error("Toyser: couldn't get yt-dlp/ffmpeg", ex);
+      fail(String(ex));
       await this._notify(win, key, "toyser-video-download-tools-failed");
       return;
     }
+    if (canceled) {
+      return;
+    }
 
-    const outDir = await lazy.Downloads.getPreferredDownloadsDirectory();
     const args = [
       "--no-playlist",
       "--newline",
       "--encoding",
       "utf-8",
       "--no-simulate",
+      "--progress",
+      "--progress-template",
+      "download:PROGRESS %(progress.downloaded_bytes)s %(progress.total_bytes)s %(progress.total_bytes_estimate)s %(progress.speed)s",
       "--print",
       "before_dl:TITLE %(title)s",
       "--print",
@@ -120,7 +171,9 @@ export const ToyserVideoDownload = {
       "-o",
       // The resolution is in the name so other qualities of the same video
       // aren't taken for "already downloaded".
-      choice.audio ? "%(title).150B.%(ext)s" : "%(title).150B (%(height)sp).%(ext)s",
+      choice.audio
+        ? "%(title).150B.%(ext)s"
+        : "%(title).150B (%(height)sp).%(ext)s",
     ];
     if (ffmpegDir) {
       args.push("--ffmpeg-location", ffmpegDir);
@@ -146,10 +199,12 @@ export const ToyserVideoDownload = {
     }
     args.push("--", pageURL);
 
-    let title = "";
     let file = "";
     let errorLines = [];
-    let proc;
+    const number = text => {
+      const value = parseFloat(text);
+      return Number.isFinite(value) ? value : 0;
+    };
     try {
       proc = await lazy.Subprocess.call({
         command: ytdlp,
@@ -159,49 +214,65 @@ export const ToyserVideoDownload = {
         environmentAppend: true,
       });
       let pending = "";
-      let line;
-      while ((line = await proc.stdout.readString())) {
-        pending += line;
-        let lines = pending.split(/\r?\n/);
+      let chunk;
+      while ((chunk = await proc.stdout.readString())) {
+        pending += chunk;
+        const lines = pending.split(/\r?\n/);
         pending = lines.pop();
-        for (let l of lines) {
-          if (l.startsWith("TITLE ")) {
-            title = l.slice(6);
-            await this._notify(win, key, "toyser-video-download-started", {
-              title,
-            });
-          } else if (l.startsWith("FILE ")) {
-            file = l.slice(5);
-          } else if (l.startsWith("ERROR")) {
-            errorLines.push(l);
+        for (const line of lines) {
+          if (line.startsWith("PROGRESS ")) {
+            const [done, total, estimate, speed] = line.slice(9).split(" ");
+            const size = number(total) || number(estimate);
+            entry.currentBytes = number(done);
+            entry.totalBytes = size;
+            entry.hasProgress = size > 0;
+            entry.progress = size
+              ? Math.min(100, Math.floor((entry.currentBytes / size) * 100))
+              : 0;
+            entry.speed = number(speed);
+            entry._notifyChange();
+          } else if (line.startsWith("TITLE ")) {
+            entry.target.path = PathUtils.join(
+              outDir,
+              fileNameFor(line.slice(6))
+            );
+            entry._notifyChange();
+          } else if (line.startsWith("FILE ")) {
+            file = line.slice(5);
+          } else if (line.startsWith("ERROR")) {
+            errorLines.push(line);
           }
         }
       }
       const { exitCode } = await proc.wait();
+      if (canceled) {
+        return;
+      }
       if (exitCode != 0 || !file) {
         throw new Error(errorLines.join("\n") || `yt-dlp exit ${exitCode}`);
       }
     } catch (ex) {
+      if (canceled) {
+        return;
+      }
       console.error("Toyser: video download failed", ex);
-      await this._notify(win, key, "toyser-video-download-failed", {
-        title: title || pageURL,
-      });
+      fail(ex.message);
       return;
     }
 
-    await this._notify(
-      win,
-      key,
-      "toyser-video-download-done",
-      { title: title || PathUtils.filename(file) },
-      () => {
-        try {
-          new lazy.FileUtils.File(file).reveal();
-        } catch (ex) {
-          console.error(ex);
-        }
-      }
-    );
+    entry.target.path = file;
+    await entry.target.refresh();
+    entry.currentBytes = entry.totalBytes = entry.target.size || 0;
+    entry.hasProgress = true;
+    entry.progress = 100;
+    entry.speed = 0;
+    entry.succeeded = true;
+    entry.stopped = true;
+    entry.endTime = Date.now();
+    entry._notifyChange();
+    lazy.DownloadHistory.addDownloadToHistory(entry)
+      .then(() => lazy.DownloadHistory.updateMetaData(entry))
+      .catch(console.error);
   },
 
   /** Returns the path of yt-dlp.exe, downloading or updating it if needed. */

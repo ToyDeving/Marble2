@@ -19,15 +19,9 @@ toyser-video-download-360 =
 toyser-video-download-audio =
     .label = Só áudio (MP3)
 
-## Notifications.
-## Variables:
-##   $title (String) - The title of the video.
+## Notifications. Downloads themselves show in the downloads panel.
 
 toyser-video-download-title = Baixar vídeo
-toyser-video-download-preparing = Preparando o download…
 toyser-video-download-getting-ffmpeg = Baixando as ferramentas de vídeo (só na primeira vez, pode demorar)…
-toyser-video-download-started = Baixando “{ $title }”…
-toyser-video-download-done = “{ $title }” foi baixado. Clique pra abrir a pasta.
-toyser-video-download-failed = Não foi possível baixar “{ $title }”.
 toyser-video-download-tools-failed = Não foi possível baixar o yt-dlp. Confira sua conexão e tente de novo.
 toyser-video-download-unsupported = Este vídeo não pode ser baixado.
